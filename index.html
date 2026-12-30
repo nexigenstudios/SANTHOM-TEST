@@ -69,6 +69,7 @@ if(m)m.setAttribute('content','#fff7f3');},12000);})();
 })();
 </script>
 <title>Santhom Store | Fresh Choices. Everyday Essentials.</title>
+<script src="config.js"></script>
 <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://images.unsplash.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,15 +89,7 @@ if(m)m.setAttribute('content','#fff7f3');},12000);})();
     onSnapshot, query, orderBy, serverTimestamp, setDoc, getDoc, where, arrayUnion, runTransaction
   } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyAGHeGsr0eX730MHycJEIh0sqGhOpBJqeU",
-    authDomain: "pally-6520e.firebaseapp.com",
-    projectId: "pally-6520e",
-    storageBucket: "pally-6520e.firebasestorage.app",
-    messagingSenderId: "136980887340",
-    appId: "1:136980887340:web:ac1bbdc91caccd42839e89",
-    measurementId: "G-X03BTZZDQJ"
-  };
+  const firebaseConfig = window.FIREBASE_CONFIG;
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -4098,7 +4091,8 @@ async function loadUpi(){
   try{
     const{db,doc,getDoc}=window._fb;
     const d=(await getDoc(doc(db,'settings','payment'))).data()||{};
-    _upi=d.upiId?{id:d.upiId,name:d.upiName||'Santhom Store'}:null;
+    const id=String(d.upiId||'').trim();
+    _upi=id?{id,name:d.upiName||'Santhom Store'}:null;
   }catch(e){console.error('UPI settings:',e);}
 }
 function openPayChoice(){
