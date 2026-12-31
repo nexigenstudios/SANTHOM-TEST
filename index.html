@@ -70,6 +70,7 @@ if(m)m.setAttribute('content','#fff7f3');},12000);})();
 </script>
 <title>Santhom Store | Fresh Choices. Everyday Essentials.</title>
 <script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://images.unsplash.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2082,6 +2083,7 @@ body { background: var(--prem-bg) !important; }
 })();
 </script>
 
+<style>#toast{z-index:100002!important;}</style>
 <div id="toast"></div>
 
 <!-- AUTH OVERLAY -->
@@ -4112,12 +4114,12 @@ function openPayChoice(){
       <div style="font-size:36px;font-weight:900;">${document.getElementById('summary-total').textContent}</div>
     </div>
     <div style="padding:20px 16px;">
-      <div style="font-size:15px;font-weight:800;color:#2a1618;margin-bottom:12px;">Pay with a UPI app</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">${tiles}</div>
+      <div style="font-size:15px;font-weight:800;color:#2a1618;margin-bottom:12px;">Pay online</div>
+      <button data-m="qr" style="width:100%;padding:16px;border-radius:18px;background:#8f0f1f;border:none;color:#fff;font-size:15px;font-weight:800;">Pay by UPI QR</button>
       <p id="upi-off" style="display:none;font-size:13px;color:#8a6a6c;margin-top:10px;">UPI is not available right now.</p>
       <button data-m="cash" style="width:100%;margin-top:20px;padding:16px;border-radius:18px;background:#fff;border:1.5px solid #8f0f1f;color:#8f0f1f;font-size:15px;font-weight:800;">💵 Cash on Pickup</button>
     </div></div>`;
-  const sync=()=>w.querySelectorAll('button[data-m]').forEach(b=>{if(!UPI_APPS[b.dataset.m])return;b.disabled=!_upi;b.style.opacity=_upi?'1':'.4';});
+  const sync=()=>w.querySelectorAll('button[data-m]').forEach(b=>{if(b.dataset.m!=='qr')return;b.disabled=!_upi;b.style.opacity=_upi?'1':'.4';});
   sync(); loadUpi().then(()=>{sync();w.querySelector('#upi-off').style.display=_upi?'none':'block';});
   w.onclick=e=>{
     const b=e.target.closest('button');
@@ -4126,6 +4128,55 @@ function openPayChoice(){
     if(b.dataset.m)placeOrder(b.dataset.m);
   };
   document.body.appendChild(w);
+}
+function showQrPay(total){
+  document.getElementById('qr-pay')?.remove();
+  const am=total.toFixed(2), w=document.createElement('div');
+  w.id='qr-pay';
+  w.style.cssText='position:fixed;inset:0;z-index:100000;background:#fbf7f7;color:#2a1618;overflow-y:auto;text-align:center;';
+  const btn='width:100%;padding:14px;border-radius:16px;font-size:15px;font-weight:800;margin-top:10px;border:1.5px solid #8f0f1f;';
+  w.innerHTML=`<div style="max-width:420px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));">
+    <div style="font-size:30px;font-weight:900;">Pay ₹${am}</div>
+    <p style="font-size:13px;margin:6px 0 12px;">1. Scan this QR, or save it and open it from your UPI app's scanner.<br>2. Pay, then enter the 12-digit UTR below.</p>
+    <div id="qr-box" style="display:inline-block;background:#fff;padding:14px;"></div>
+    <p id="qr-id" style="font-size:13px;margin-top:8px;user-select:all;"></p>
+    <button id="qr-save" style="${btn}background:#fff;color:#8f0f1f;">Save QR</button>
+    <p style="font-size:13px;font-weight:800;margin:16px 0 8px;">Or open your app and type ₹${am}</p>
+    <div id="qr-apps" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+    <input id="qr-utr" inputmode="numeric" maxlength="12" placeholder="12-digit UTR / UPI Ref No." style="width:100%;box-sizing:border-box;margin-top:16px;padding:14px;border-radius:14px;border:1.5px solid #ccc;font-size:16px;text-align:center;color:#2a1618;background:#fff;">
+    <button id="qr-done" style="${btn}background:#8f0f1f;color:#fff;">I have paid, place order</button>
+    <button id="qr-back" style="${btn}background:#fff;color:#8f0f1f;">Back</button>
+  </div>`;
+  document.body.appendChild(w);
+  const $=id=>w.querySelector('#'+id);
+  $('qr-id').textContent=_upi.name+' · '+_upi.id;
+  $('qr-utr').value=window._lastUtr||'';
+  if(window.QRCode)new QRCode($('qr-box'),{text:'upi://pay?pa='+_upi.id+'&pn='+encodeURIComponent(_upi.name)+'&am='+am+'&cu=INR',width:220,height:220});
+  else $('qr-box').textContent='QR could not load. Pay to the UPI ID below.';
+  $('qr-save').onclick=()=>{
+    const src=$('qr-box').querySelector('canvas');
+    if(!src)return;
+    const c=document.createElement('canvas'); c.width=c.height=src.width+40;
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(src,20,20);
+    const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='upi-qr.png'; a.click();
+  };
+  $('qr-back').onclick=()=>w.remove();
+  // Same details as the printed QR (no amount): the customer types it in the app
+  const q='pa='+_upi.id+'&pn='+encodeURIComponent(_upi.name)+'&cu=INR', ios=isIOS();
+  Object.values(UPI_APPS).filter(x=>!ios||x.ios).forEach(app=>{
+    const a=document.createElement('a');
+    a.href=ios?app.ios+q:'intent://pay?'+q+'#Intent;scheme=upi;package='+app.pkg+';end';
+    a.textContent=app.label;
+    a.style.cssText='padding:14px 4px;border-radius:14px;background:#fff;border:1px solid #e5cfd1;color:#2a1618;font-size:12px;font-weight:800;text-decoration:none;';
+    $('qr-apps').appendChild(a);
+  });
+  $('qr-done').onclick=()=>{
+    const utr=$('qr-utr').value.trim();
+    if(!/^\d{12}$/.test(utr)){showToast('Enter the 12-digit UTR from your payment');return;}
+    window._utr=window._lastUtr=utr;
+    w.remove();
+    placeOrder('qr');
+  };
 }
 function showOpening(method){
   document.getElementById('pay-opening')?.remove();
@@ -4163,7 +4214,8 @@ async function placeOrder(method) {
   const name=document.getElementById('d-name')?.value.trim();
   const phone=document.getElementById('d-phone')?.value.trim();
   const notes=document.getElementById('d-notes')?.value.trim()||'';
-  const payment=UPI_APPS[method]?UPI_APPS[method].label+' (unverified)':'Cash on Pickup';
+  const utr=window._utr||''; window._utr='';
+  const payment=method==='qr'?'UPI QR, UTR '+utr+' (unverified)':'Cash on Pickup';
 
   // Always store pickup for this store
   const pickupMode=true;
@@ -4177,12 +4229,19 @@ async function placeOrder(method) {
   }
 
   if(!name||!phone){showToast(!name?'Please enter your name':'Please enter your phone number');_orderInFlight=false;if(window._resetSlideToOrder)window._resetSlideToOrder();return;}
-  if(method!=='cash'&&!UPI_APPS[method]){_orderInFlight=false;if(window._resetSlideToOrder)window._resetSlideToOrder();openPayChoice();return;}
+  if(method!=='cash'&&method!=='qr'){_orderInFlight=false;if(window._resetSlideToOrder)window._resetSlideToOrder();openPayChoice();return;}
 
   const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
   let disc=0;
   if(activePromo){if(activePromo.type==='percent')disc=sub*(activePromo.value/100);else disc=Math.min(activePromo.value,sub);}
   const total=Math.max(0,sub-disc);
+  if(method==='qr'&&total>0&&!utr){
+    _orderInFlight=false;
+    if(window._resetSlideToOrder)window._resetSlideToOrder();
+    await loadUpi();
+    if(_upi)showQrPay(total); else showToast('UPI is not available right now');
+    return;
+  }
   const orderId=genOrderId();
   const user=window._currentUser;
 
