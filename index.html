@@ -2038,7 +2038,8 @@ body { background: var(--prem-bg) !important; }
 .co-opt input{accent-color:#8f0f1f;width:18px;height:18px;}
 .co-card{background:#fff;border-radius:12px;padding:20px;text-align:center;}
 #co-qr{width:232px;margin:12px auto;padding:16px;background:#fff;}
-.co-link{display:inline-block;margin:12px 0;color:#8f0f1f;font-weight:700;}
+.co-apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 8px;}
+.co-apps a{border:1.5px solid #8f0f1f;border-radius:10px;padding:12px 6px;color:#8f0f1f;font-weight:700;text-decoration:none;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -2576,8 +2577,14 @@ body { background: var(--prem-bg) !important; }
       <div id="co-qr"></div>
       <div style="font-weight:700;">J R FASHIONS</div>
       <div class="co-small">jrfashions26qr@fbl</div>
-      <a id="co-upi-link" class="co-link">Open UPI app on this phone</a>
-      <p class="co-small">Pay first, then tap Place Order. Show your payment receipt at pickup.</p>
+      <div class="co-apps">
+        <a data-upi="tez://upi/pay" onclick="placeOrder()">Google Pay</a>
+        <a data-upi="phonepe://pay" onclick="placeOrder()">PhonePe</a>
+        <a data-upi="paytmmp://pay" onclick="placeOrder()">Paytm</a>
+        <a data-upi="upi://pay" onclick="placeOrder()">Other UPI app</a>
+      </div>
+      <p class="co-small">If an app does not open or declines, scan the QR instead.</p>
+      <p class="co-small">Tapping an app button places your order. If you scan the QR, pay and then tap Place Order. Show your payment receipt at pickup.</p>
     </div>
   </div>
   <div class="co-bar">
@@ -4136,7 +4143,7 @@ function renderPayment(){
   if(!upi)return;
   document.getElementById('co-qr-amt').textContent='₹'+amt;
   const url='upi://pay?pa=jrfashions26qr@fbl&pn=J%20R%20FASHIONS&am='+amt+'&cu=INR';
-  document.getElementById('co-upi-link').href=url;
+  document.querySelectorAll('[data-upi]').forEach(a=>{a.href=a.dataset.upi+url.slice(url.indexOf('?'));});
   if(url===_qrUrl)return;
   const box=document.getElementById('co-qr');
   if(!window.QRCode){box.textContent='QR could not load. Check your connection or choose cash on pickup.';return;}
@@ -4180,7 +4187,7 @@ async function placeOrder() {
   const user=window._currentUser;
 
   // Disable button
-  const placeBtn=document.querySelector('[onclick="placeOrder()"]');
+  const placeBtn=document.getElementById('co-place');
   if(placeBtn){placeBtn.disabled=true;placeBtn.textContent='Placing Order...';}
 
   const{db,collection,doc,runTransaction,setDoc,updateDoc,serverTimestamp,arrayUnion}=window._fb;
